@@ -31,7 +31,7 @@ services:
       fileserver:
         condition: service_healthy
       plotterfun-node-editor:
-        condition: service_started
+        condition: service_healthy
       oauth-server:
         condition: service_healthy
       example:
@@ -409,9 +409,21 @@ services:
   plotterfun-node-editor:
     image: ${IMAGE_REF:-docker.io/andpra70/plotterfun-node-editor:latest}
     container_name: plotterfun-node-editor
+    pull_policy: always
     restart: unless-stopped
+    environment:
+      APP_PORT: "8080"
+      KLEIN_HOST: ${KLEIN_HOST:-192.168.1.127}
+      KLEIN_PORT: ${KLEIN_PORT:-8000}
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
     networks:
       - internal-services
+      - public-edge
 
 networks:
   public-edge:

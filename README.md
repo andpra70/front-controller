@@ -231,6 +231,35 @@ Per aggiornare tutti i servizi definiti nel compose con un solo comando:
 
 Lo script enumera tutti i servizi del compose e invoca `./update-service.sh` per ciascuno, mostrando alla fine un riepilogo di eventuali errori.
 
+## Aggiornare un servizio sul server SSH
+
+Per aggiornare il front controller già in esecuzione sul server:
+
+```bash
+./update-remote.sh front
+```
+
+Quando il compose locale è stato aggiornato per aggiungere un servizio (incluse
+la sua route e le dipendenze del front controller), aggiornare prima il front
+controller remoto e poi il solo servizio richiesto:
+
+```bash
+./update-remote.sh service coder
+```
+
+Lo script usa l'alias SSH `server` e individua la directory remota dalla label
+del container `front-controller`. Per usare un host diverso o una directory
+esplicita:
+
+```bash
+SSH_TARGET=utente@host ./update-remote.sh service coder
+SSH_TARGET=server REMOTE_PROJECT_DIR=/percorso/front-controller ./update-remote.sh service coder
+```
+
+Il compose aggiornato deve essere già presente nella directory del progetto sul
+server e l'immagine del servizio deve essere disponibile nel registry. Il
+front controller viene ricreato prima del singolo servizio.
+
 ## Monitor TUI locale
 
 Per monitorare lo stato dei servizi del compose da terminale e lanciare l'update del singolo servizio:

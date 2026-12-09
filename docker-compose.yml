@@ -34,6 +34,8 @@ services:
         condition: service_healthy
       coder:
         condition: service_healthy
+      labirinth:
+        condition: service_healthy
       oauth-server:
         condition: service_healthy
       example:
@@ -453,3 +455,20 @@ volumes:
   certbot-webroot:
   nginx-certs:
   oauth-server-data:
+
+  labirinth:
+    image: ${IMAGE_REF:-docker.io/andpra70/labirinth:latest}
+    container_name: labirinth
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      APP_PORT: "8080"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - internal-services
+      - public-edge

@@ -22,6 +22,7 @@ Espone un punto di ingresso unico verso i servizi interni:
 - `kodak2-web`
 - `fileserver`
 - `plotterfun-node-editor`
+- `labirinth`
 - `mongo`
 - `vfs2-example`
 
@@ -501,6 +502,7 @@ Il front controller pubblica questi path:
 - `/tuner/`
 - `/fileserver/`
 - `/plotterfun-node-editor/`
+- `/labirinth/`
 
 API `fileserver` pubblicate anche su:
 

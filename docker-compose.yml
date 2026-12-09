@@ -444,18 +444,6 @@ services:
       - internal-services
       - public-edge
 
-networks:
-  public-edge:
-    driver: bridge
-  internal-services:
-    driver: bridge
-    internal: true
-
-volumes:
-  certbot-webroot:
-  nginx-certs:
-  oauth-server-data:
-
   labirinth:
     image: ${IMAGE_REF:-docker.io/andpra70/labirinth:latest}
     container_name: labirinth
@@ -472,3 +460,15 @@ volumes:
     networks:
       - internal-services
       - public-edge
+
+networks:
+  public-edge:
+    driver: bridge
+  internal-services:
+    driver: bridge
+    internal: true
+
+volumes:
+  certbot-webroot:
+  nginx-certs:
+  oauth-server-data:

@@ -12,6 +12,8 @@ services:
         condition: service_started
       catalogo-opere:
         condition: service_started
+      img2txt:
+        condition: service_started
       desktop:
         condition: service_started
       calendario:
@@ -106,6 +108,14 @@ services:
   catalogo-opere:
     image: docker.io/andpra70/catalogo-opere:latest
     container_name: catalogo-opere
+    pull_policy: always
+    restart: unless-stopped
+    networks:
+      - internal-services
+
+  img2txt:
+    image: docker.io/andpra70/img2txt:latest
+    container_name: img2txt
     pull_policy: always
     restart: unless-stopped
     networks:

@@ -12,6 +12,7 @@ Espone un punto di ingresso unico verso i servizi interni:
 - `minicms`
 - `watermarks`
 - `catalogo-opere`
+- `luoghi`
 - `desktop`
 - `calendario`
 - `camera`

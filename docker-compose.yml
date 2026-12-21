@@ -12,6 +12,8 @@ services:
         condition: service_started
       catalogo-opere:
         condition: service_started
+      luoghi:
+        condition: service_started
       img2txt:
         condition: service_started
       desktop:
@@ -108,6 +110,14 @@ services:
   catalogo-opere:
     image: docker.io/andpra70/catalogo-opere:latest
     container_name: catalogo-opere
+    pull_policy: always
+    restart: unless-stopped
+    networks:
+      - internal-services
+
+  luoghi:
+    image: docker.io/andpra70/luoghi:latest
+    container_name: luoghi
     pull_policy: always
     restart: unless-stopped
     networks:

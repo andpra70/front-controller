@@ -1,6 +1,10 @@
 services:
   front-controller:
-    image: docker.io/andpra70/front-controller:latest
+    image: ${REGISTRY:-docker.io/andpra70}/${IMAGE_NAME:-front-controller}:${TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: gateway
     container_name: front-controller
     restart: unless-stopped
     depends_on:
@@ -62,10 +66,44 @@ services:
     networks:
       - public-edge
       - internal-services
+      - local-console
     volumes:
       - nginx-certs:/etc/nginx-certs:ro
       - certbot-webroot:/var/www/certbot:ro
       - ./nginx/html:/usr/share/nginx/html:ro
+      - ./nginx/html/public-files:/usr/share/nginx/html/public-files:ro
+
+  front-controller-console:
+    image: ${REGISTRY:-docker.io/andpra70}/${CONSOLE_IMAGE_NAME:-front-controller-console}:${TAG:-latest}
+    container_name: ${CONSOLE_CONTAINER_NAME:-front-controller-console}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: console
+    restart: unless-stopped
+    init: true
+    user: "${CONSOLE_UID:-65534}:${CONSOLE_GID:-1000}"
+    ports:
+      - "127.0.0.1:${CONSOLE_HOST_PORT:-8092}:8092"
+    environment:
+      CONSOLE_BASE_PATH: ${CONSOLE_BASE_PATH:-}
+      CONSOLE_PUBLIC_ORIGIN: https://${DOMAIN:?Set DOMAIN in .env}
+      CONSOLE_OIDC_ISSUER: https://${DOMAIN:?Set DOMAIN in .env}/oauth-server
+      CONSOLE_OIDC_INTERNAL: ${CONSOLE_OIDC_INTERNAL:-}
+    volumes:
+      - ./data:/data
+      - ./nginx/html/public-files:/public-files
+    extra_hosts:
+      - "host.docker.internal:${CONSOLE_HOST_GATEWAY:-host-gateway}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - local-console
 
   certbot:
     image: certbot/certbot:latest
@@ -389,7 +427,10 @@ services:
       - internal-services
 
   oauth-server:
-    image: docker.io/andpra70/oauth-server:latest
+    image: ${REGISTRY:-docker.io/andpra70}/${OAUTH_IMAGE_NAME:-oauth-server}:${OAUTH_TAG:-latest}
+    build:
+      context: ${OAUTH_SERVER_BUILD_CONTEXT:-../app/oauth-server}
+      dockerfile: Dockerfile
     container_name: oauth-server
     restart: unless-stopped
     user: "1000:1000"
@@ -407,6 +448,8 @@ services:
       ADMIN_USERNAME: admin
       ADMIN_PASSWORD: ${GOOGLE_CLIENT_SECRET:?Set GOOGLE_CLIENT_SECRET in .env}
       ADMIN_EMAIL: ${OAUTH_ADMIN_EMAIL:-admin@example.local}
+      CONSOLE_HOST_PORT: ${CONSOLE_HOST_PORT:-8092}
+      CONSOLE_BASE_PATH: ${CONSOLE_BASE_PATH:-}
       DEFAULT_CLIENT_ID: fileserver-web
       DEFAULT_CLIENT_AUTH_METHOD: none
       DEFAULT_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?Set GOOGLE_CLIENT_SECRET in .env}
@@ -428,7 +471,7 @@ services:
     depends_on:
       - mailpit
     ports:
-      - "9000:9000"
+      - "127.0.0.1:${OAUTH_SERVER_HOST_PORT:-9000}:9000"
     volumes:
       - oauth-server-data:/app/data/oauth
     healthcheck:
@@ -443,6 +486,7 @@ services:
     networks:
       - public-edge
       - internal-services
+      - local-console
 
   mailpit:
     image: axllent/mailpit:v1.27
@@ -506,6 +550,8 @@ services:
       - public-edge
 
 networks:
+  local-console:
+    driver: bridge
   public-edge:
     driver: bridge
   internal-services:

@@ -558,3 +558,70 @@ Se il browser mostra errori strani dopo una modifica di configurazione:
 docker-compose down
 ./start.sh
 ```
+
+## Console locale
+
+Dalla directory `front-controller`, avvia lo stack con `docker compose up --build -d`.
+Per aggiornare la console e il provider condiviso usa
+`docker compose up --build -d oauth-server front-controller-console`. Il gateway
+deve rendere raggiungibile l’issuer `https://<DOMAIN>/oauth-server`. Per costruire
+il provider Compose usa `../app/oauth-server`, configurabile con
+`OAUTH_SERVER_BUILD_CONTEXT`. La distribuzione con `run.sh` usa le immagini
+pubblicate da `deploy.sh`. La console usa lo stesso issuer HTTPS per il login
+e per lo scambio del codice. Configura `CONSOLE_OIDC_INTERNAL` solo se
+l’indirizzo interno raggiunge la medesima istanza del provider.
+In produzione apri `https://<DOMAIN>/console/`, raggiungibile anche dalla
+scheda **Console di amministrazione** in `/idx.html`. Il gateway inoltra
+anche il WebSocket del terminale. In locale puoi usare ancora
+[http://127.0.0.1:8092/](http://127.0.0.1:8092/). `CONSOLE_HOST_PORT`
+e `CONSOLE_BASE_PATH` configurano soltanto l’accesso loopback.
+
+I documenti pubblicati come file HTML, inclusi quelli sotto `/public-files/`,
+eseguono gli script in un’origine isolata. I siti statici possono servire i
+propri asset, ma non hanno accesso allo storage dell’origine della console.
+
+**Accesso.** Il login usa Google attraverso il server OpenID Connect condiviso.
+La console richiede che il token OIDC firmato attesti un accesso tramite Google
+e accetta soltanto l’indirizzo verificato `andpra70@gmail.com`. Risponde con
+`401` agli altri account. Il provider registra i callback loopback della
+console usando `CONSOLE_HOST_PORT` e `CONSOLE_BASE_PATH`, il callback HTTPS
+`https://<DOMAIN>/console/api/auth/callback` e la porta di sviluppo 5173. L’accesso protegge terminale e API dei file; gli URL pubblicati
+sotto `/public-files/` restano pubblici. La sessione dura 30 minuti e
+l’uscita chiude i terminali aperti.
+
+- **Terminale** apre Bash come utente non root in Ubuntu 24.04 LTS e parte da
+  `/data`. Include Bun, Node.js 24 con npm, Python 3 con pip e venv, Git, strumenti
+  di compilazione, curl, rsync e il client OpenSSH. Il filesystem di runtime
+  è in sola lettura salvo `/data`, `/public-files` e `/tmp`.
+- **File** consente di scegliere la radice nell’albero a sinistra. **data**
+  corrisponde a `./data`; **public-files** corrisponde a
+  `./nginx/html/public-files` e viene pubblicata da Nginx sotto
+  `https://<DOMAIN>/public-files/`; **OPFS locale** è lo spazio privato del
+  browser per l’origine della console. L’Explorer permette anche di copiare
+  o spostare file e cartelle tra le radici. I contenuti OPFS restano nel
+  browser fino a quando li copi esplicitamente su una radice del server.
+- Le viste Dettagli, Elenco e Griglia offrono filtri, ordinamento e anteprime.
+  Puoi trascinare più file sul pannello o su una cartella, fino a 100 MiB per
+  file. Nelle radici del server puoi estrarre ZIP, TGZ e TAR.GZ nella cartella
+  accanto all’archivio, fino a 10.000 elementi e 512 MiB estratti.
+- **Editor** apre e crea file di testo UTF-8 fino a 1 MiB. Salva con il pulsante
+  o con Ctrl+S e segnala le modifiche concorrenti sul disco. Un upload con un
+  nome già presente viene rifiutato.
+- Le operazioni usano l'utente non root del container. Configura
+  `CONSOLE_UID` e `CONSOLE_GID` in base ai permessi della directory sull'host.
+
+Per collegarti all’host Docker apri il Terminale e usa SSH con un account
+abilitato sull’host. Il server SSH deve essere raggiungibile dal container.
+Se il daemon Docker non risolve `host-gateway`, imposta
+`CONSOLE_HOST_GATEWAY` con l’IP del gateway della rete della console e ricrea
+il servizio `front-controller-console`.
+
+```bash
+ssh -o UserKnownHostsFile=/tmp/known_hosts utente@host.docker.internal
+```
+
+Per lo sviluppo locale servono Bun 1.3.8 o successivo e Node.js. L’estrazione
+degli archivi nelle radici server richiede Python 3, incluso nell’immagine
+Docker. Esegui `./localrun.sh` e apri [Vite](http://127.0.0.1:5173/). Bash e
+l’API usano l’utente locale e partono da `./data`. Se la porta 8092 è già
+occupata, imposta `CONSOLE_DEV_API_PORT` per il backend di sviluppo.

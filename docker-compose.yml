@@ -14,6 +14,8 @@ services:
         condition: service_started
       luoghi:
         condition: service_started
+      channels:
+        condition: service_started
       img2txt:
         condition: service_started
       desktop:
@@ -122,6 +124,26 @@ services:
     restart: unless-stopped
     networks:
       - internal-services
+
+  channels:
+    image: docker.io/andpra70/channels:latest
+    container_name: channels
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      PUBLIC_URL: https://${DOMAIN:?Set DOMAIN in .env}/channels/
+      ADMIN_PASSWORD: ${CHANNELS_ADMIN_PASSWORD:-}
+      DEVICE_TOKEN: ${CHANNELS_DEVICE_TOKEN:-}
+      TELEGRAM_BOT_TOKEN: ${CHANNELS_TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${CHANNELS_TELEGRAM_CHAT_ID:-}
+      TELEGRAM_RX_ENABLED: ${CHANNELS_TELEGRAM_RX_ENABLED:-true}
+      GMAIL_USER: ${CHANNELS_GMAIL_USER:-}
+      GMAIL_APP_PASSWORD: ${CHANNELS_GMAIL_APP_PASSWORD:-}
+      WIDGET_TOKEN: ${CHANNELS_WIDGET_TOKEN:-}
+      WIDGET_ORIGINS: ${CHANNELS_WIDGET_ORIGINS:-}
+    networks:
+      - internal-services
+      - public-edge
 
   img2txt:
     image: docker.io/andpra70/img2txt:latest
